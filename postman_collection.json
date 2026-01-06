@@ -1,0 +1,417 @@
+{
+  "info": {
+    "_postman_id": "ekalsutra-cron-api-v1",
+    "name": "Ekalsutra Cron Server API",
+    "description": "Complete API collection for Jobs Management System with BullMQ, Redis, and MongoDB. Import this collection and set the baseUrl variable to get started.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "version": "1.0.0"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3400",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/",
+          "host": ["{{baseUrl}}"],
+          "path": [""]
+        },
+        "description": "Check if the server is running"
+      },
+      "response": [
+        {
+          "name": "Success",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json"
+            }
+          ],
+          "body": "{\n  \"message\": \"Welcome to Ekalsutra Cron Backend Service.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Job Management",
+      "item": [
+        {
+          "name": "Create Cron Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Daily Report Generator\",\n  \"description\": \"Generate daily sales report at 9 AM\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"POST\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts\",\n    \"headers\": {\n      \"Content-Type\": \"application/json\"\n    },\n    \"data\": {\n      \"title\": \"Daily Report\",\n      \"body\": \"Sales report for today\",\n      \"userId\": 1\n    }\n  },\n  \"schedule\": {\n    \"type\": \"cron\",\n    \"pattern\": \"0 9 * * *\"\n  },\n  \"retry\": {\n    \"attempts\": 3,\n    \"backoff\": {\n      \"type\": \"exponential\",\n      \"delay\": 1000\n    }\n  },\n  \"priority\": 5,\n  \"timeout\": 30000\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs"]
+            }
+          }
+        },
+        {
+          "name": "Create Interval Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Health Check\",\n  \"description\": \"Check API health every 5 minutes\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"GET\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts/1\"\n  },\n  \"schedule\": {\n    \"type\": \"interval\",\n    \"interval\": 300000\n  },\n  \"retry\": {\n    \"attempts\": 2\n  },\n  \"timeout\": 10000\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs"]
+            }
+          }
+        },
+        {
+          "name": "Create Immediate Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Send Welcome Email\",\n  \"description\": \"Send welcome email to new user\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"POST\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts\",\n    \"headers\": {\n      \"Content-Type\": \"application/json\"\n    },\n    \"data\": {\n      \"email\": \"user@example.com\",\n      \"subject\": \"Welcome!\",\n      \"body\": \"Welcome to our platform\"\n    }\n  },\n  \"schedule\": {\n    \"type\": \"immediate\"\n  }\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs"]
+            }
+          }
+        },
+        {
+          "name": "Get All Jobs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs?status=active&page=1&limit=20&sortBy=createdAt&sortOrder=desc",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs"],
+              "query": [
+                { "key": "status", "value": "active" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" },
+                { "key": "sortBy", "value": "createdAt" },
+                { "key": "sortOrder", "value": "desc" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Job by ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Job",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Job Name\",\n  \"description\": \"Updated description\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Delete Job",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Job Control",
+      "item": [
+        {
+          "name": "Pause Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"pause\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/control",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "control"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resume Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"resume\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/control",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "control"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Stop Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"stop\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/control",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "control"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pause Job Until Date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"pause_until\",\n  \"pausedUntil\": \"2025-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/control",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "control"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Run Job Now",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/run",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "run"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "History & Statistics",
+      "item": [
+        {
+          "name": "Get Job History",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/history?status=success&page=1&limit=20",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "history"],
+              "query": [
+                { "key": "status", "value": "success" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20" }
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Job Statistics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/:id/statistics",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", ":id", "statistics"],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "YOUR_JOB_ID_HERE"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Queue Statistics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "http://localhost:3400/api/jobs/stats",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "3400",
+              "path": ["api", "jobs", "stats"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

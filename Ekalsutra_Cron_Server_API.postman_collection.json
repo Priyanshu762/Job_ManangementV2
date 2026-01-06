@@ -1,0 +1,1124 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Ekalsutra Cron Server API",
+    "description": "Complete API collection for Jobs Management System with BullMQ, Redis, and MongoDB.\n\n## Features:\n- Full CRUD operations for jobs\n- Job control (pause, resume, stop, pause_until)\n- Schedule types: cron, interval, immediate\n- Job history and statistics\n- Queue monitoring\n\n## Setup:\n1. Import this collection\n2. Set the `baseUrl` variable (default: http://localhost:3400)\n3. Start making requests!\n\n## Variables:\n- `baseUrl`: Server base URL\n- `jobId`: Automatically set after creating a job",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "ekalsutra-cron"
+  },
+  "item": [
+    {
+      "name": "0. Health Check",
+      "item": [
+        {
+          "name": "Server Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response has message\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.message).to.include(\"Ekalsutra\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/",
+              "host": ["{{baseUrl}}"],
+              "path": [""]
+            },
+            "description": "Check if the Ekalsutra Cron Server is running"
+          },
+          "response": []
+        }
+      ],
+      "description": "Health check endpoints to verify server status"
+    },
+    {
+      "name": "1. Job Management - Create",
+      "item": [
+        {
+          "name": "Create Immediate Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Job created successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "    pm.expect(jsonData.data._id).to.exist;",
+                  "    pm.collectionVariables.set(\"jobId\", jsonData.data._id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Immediate Job\",\n  \"description\": \"This job runs immediately once\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"GET\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts/1\"\n  },\n  \"schedule\": {\n    \"type\": \"immediate\"\n  },\n  \"timeout\": 10000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"]
+            },
+            "description": "Create a job that runs immediately once"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Cron Job (Daily at 9 AM)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Job created with cron schedule\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.schedule.type).to.eql(\"cron\");",
+                  "    pm.collectionVariables.set(\"jobId\", jsonData.data._id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Daily Report Generator\",\n  \"description\": \"Generate daily sales report at 9 AM\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"POST\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts\",\n    \"headers\": {\n      \"Content-Type\": \"application/json\"\n    },\n    \"data\": {\n      \"title\": \"Daily Report\",\n      \"body\": \"Sales report for today\",\n      \"userId\": 1\n    }\n  },\n  \"schedule\": {\n    \"type\": \"cron\",\n    \"pattern\": \"0 9 * * *\"\n  },\n  \"retry\": {\n    \"attempts\": 3,\n    \"backoff\": {\n      \"type\": \"exponential\",\n      \"delay\": 1000\n    }\n  },\n  \"priority\": 5,\n  \"timeout\": 30000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"]
+            },
+            "description": "Create a cron job that runs daily at 9 AM"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Interval Job (Every 5 Minutes)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Job created with interval schedule\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.schedule.type).to.eql(\"interval\");",
+                  "    pm.collectionVariables.set(\"jobId\", jsonData.data._id);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Health Check\",\n  \"description\": \"Check API health every 5 minutes\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"GET\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts/1\"\n  },\n  \"schedule\": {\n    \"type\": \"interval\",\n    \"interval\": 300000\n  },\n  \"retry\": {\n    \"attempts\": 2\n  },\n  \"timeout\": 10000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"]
+            },
+            "description": "Create an interval job that runs every 5 minutes"
+          },
+          "response": []
+        },
+        {
+          "name": "Create Job with Custom Headers",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"API Call with Auth\",\n  \"description\": \"Make authenticated API call\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"POST\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts\",\n    \"headers\": {\n      \"Content-Type\": \"application/json\",\n      \"Authorization\": \"Bearer your-token-here\",\n      \"X-Custom-Header\": \"custom-value\"\n    },\n    \"data\": {\n      \"title\": \"New Post\",\n      \"body\": \"Post content\",\n      \"userId\": 1\n    }\n  },\n  \"schedule\": {\n    \"type\": \"immediate\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"]
+            },
+            "description": "Create a job with custom headers and authorization"
+          },
+          "response": []
+        }
+      ],
+      "description": "Create various types of jobs"
+    },
+    {
+      "name": "2. Job Management - Read",
+      "item": [
+        {
+          "name": "Get All Jobs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response contains jobs array\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "    pm.expect(jsonData.pagination).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?page=1&limit=20&sortBy=createdAt&sortOrder=desc",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Items per page"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt",
+                  "description": "Sort field (createdAt, updatedAt, name, nextRunAt)"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc",
+                  "description": "Sort order (asc, desc)"
+                },
+                {
+                  "key": "status",
+                  "value": "active",
+                  "description": "Filter by status (active, paused, stopped, paused_until)",
+                  "disabled": true
+                },
+                {
+                  "key": "type",
+                  "value": "http_request",
+                  "description": "Filter by type",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "test",
+                  "description": "Search in name and description",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get all jobs with pagination and filtering options"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Active Jobs Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?status=active&limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                },
+                {
+                  "key": "limit",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "Get only active jobs"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Job by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job details retrieved\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data._id).to.exist;",
+                  "    pm.expect(jsonData.data.name).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}"]
+            },
+            "description": "Get specific job details by ID"
+          },
+          "response": []
+        },
+        {
+          "name": "Search Jobs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs?search=report&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs"],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "report"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Search jobs by name or description"
+          },
+          "response": []
+        }
+      ],
+      "description": "Read and query jobs"
+    },
+    {
+      "name": "3. Job Management - Update",
+      "item": [
+        {
+          "name": "Update Job Details",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job updated successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Updated Job Name\",\n  \"description\": \"Updated description\",\n  \"priority\": 10\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}"]
+            },
+            "description": "Update job name, description, and priority"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Job Schedule (Cron)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"schedule\": {\n    \"type\": \"cron\",\n    \"pattern\": \"0 10 * * *\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}"]
+            },
+            "description": "Update job schedule to cron pattern"
+          },
+          "response": []
+        },
+        {
+          "name": "Update Job HTTP Config",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"httpConfig\": {\n    \"method\": \"POST\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts\",\n    \"headers\": {\n      \"Content-Type\": \"application/json\"\n    },\n    \"data\": {\n      \"title\": \"Updated Post\",\n      \"body\": \"Updated content\"\n    }\n  }\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}"]
+            },
+            "description": "Update job HTTP configuration"
+          },
+          "response": []
+        }
+      ],
+      "description": "Update job configurations"
+    },
+    {
+      "name": "4. Job Management - Delete",
+      "item": [
+        {
+          "name": "Delete Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job deleted successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.success).to.be.true;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}"]
+            },
+            "description": "Delete a job permanently"
+          },
+          "response": []
+        }
+      ],
+      "description": "Delete jobs"
+    },
+    {
+      "name": "5. Job Control",
+      "item": [
+        {
+          "name": "Pause Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job paused successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"paused\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"pause\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "control"]
+            },
+            "description": "Pause a job indefinitely"
+          },
+          "response": []
+        },
+        {
+          "name": "Resume Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job resumed successfully\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.status).to.eql(\"active\");",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"resume\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "control"]
+            },
+            "description": "Resume a paused job"
+          },
+          "response": []
+        },
+        {
+          "name": "Stop Job",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"stop\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "control"]
+            },
+            "description": "Stop a job (won't run anymore)"
+          },
+          "response": []
+        },
+        {
+          "name": "Pause Job Until Date",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"pause_until\",\n  \"pausedUntil\": \"2025-12-31T23:59:59Z\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "control"]
+            },
+            "description": "Pause job until a specific date/time"
+          },
+          "response": []
+        },
+        {
+          "name": "Run Job Now (Manual Trigger)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Job queued for execution\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.bullJobId).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/run",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "run"]
+            },
+            "description": "Manually trigger job execution immediately"
+          },
+          "response": []
+        }
+      ],
+      "description": "Control job execution (pause, resume, stop, manual run)"
+    },
+    {
+      "name": "6. Job History",
+      "item": [
+        {
+          "name": "Get Job History (All)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"History retrieved\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data).to.be.an('array');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/history?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "history"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "status",
+                  "value": "success",
+                  "description": "Filter by status (pending, running, success, failed, timeout)",
+                  "disabled": true
+                },
+                {
+                  "key": "startDate",
+                  "value": "2025-01-01",
+                  "description": "Filter from date (ISO format)",
+                  "disabled": true
+                },
+                {
+                  "key": "endDate",
+                  "value": "2025-12-31",
+                  "description": "Filter to date (ISO format)",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Get all execution history for a job"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Successful Executions Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/history?status=success&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "history"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "success"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get only successful job executions"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Failed Executions Only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/history?status=failed&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "history"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "failed"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Get only failed job executions"
+          },
+          "response": []
+        },
+        {
+          "name": "Get History by Date Range",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/history?startDate=2025-11-01&endDate=2025-11-30",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "history"],
+              "query": [
+                {
+                  "key": "startDate",
+                  "value": "2025-11-01"
+                },
+                {
+                  "key": "endDate",
+                  "value": "2025-11-30"
+                }
+              ]
+            },
+            "description": "Get job history for a specific date range"
+          },
+          "response": []
+        }
+      ],
+      "description": "View job execution history"
+    },
+    {
+      "name": "7. Statistics & Monitoring",
+      "item": [
+        {
+          "name": "Get Job Statistics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Statistics retrieved\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.runCount).to.exist;",
+                  "    pm.expect(jsonData.data.successRate).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/{{jobId}}/statistics",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "{{jobId}}", "statistics"]
+            },
+            "description": "Get detailed statistics for a specific job"
+          },
+          "response": []
+        },
+        {
+          "name": "Get Queue Statistics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Queue stats retrieved\", function () {",
+                  "    var jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.data.queue).to.exist;",
+                  "    pm.expect(jsonData.data.jobs).to.exist;",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/jobs/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "jobs", "stats"]
+            },
+            "description": "Get overall queue and jobs statistics"
+          },
+          "response": []
+        }
+      ],
+      "description": "View statistics and monitoring data"
+    },
+    {
+      "name": "8. Example Scenarios",
+      "item": [
+        {
+          "name": "Scenario 1: Create & Monitor Job",
+          "item": [
+            {
+              "name": "1. Create Job",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var jsonData = pm.response.json();",
+                      "pm.collectionVariables.set(\"jobId\", jsonData.data._id);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Scenario Test Job\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"GET\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts/1\"\n  },\n  \"schedule\": {\n    \"type\": \"immediate\"\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2. Wait 5 seconds",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "exec": [
+                      "console.log(\"Waiting 5 seconds for job execution...\");",
+                      "setTimeout(function(){}, 5000);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/",
+                  "host": ["{{baseUrl}}"],
+                  "path": [""]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3. Check History",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}/history",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}", "history"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4. Check Statistics",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}/statistics",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}", "statistics"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5. Delete Job",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}"]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Complete scenario: Create job, wait, check history, check stats, delete"
+        },
+        {
+          "name": "Scenario 2: Pause & Resume Workflow",
+          "item": [
+            {
+              "name": "1. Create Interval Job",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "exec": [
+                      "var jsonData = pm.response.json();",
+                      "pm.collectionVariables.set(\"jobId\", jsonData.data._id);"
+                    ],
+                    "type": "text/javascript"
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Pause Resume Test\",\n  \"type\": \"http_request\",\n  \"httpConfig\": {\n    \"method\": \"GET\",\n    \"url\": \"https://jsonplaceholder.typicode.com/posts/1\"\n  },\n  \"schedule\": {\n    \"type\": \"interval\",\n    \"interval\": 60000\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2. Pause Job",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"pause\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}", "control"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3. Verify Paused",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4. Resume Job",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"action\": \"resume\"\n}"
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}/control",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}", "control"]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5. Cleanup - Delete Job",
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/jobs/{{jobId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["api", "jobs", "{{jobId}}"]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Test pause and resume workflow"
+        }
+      ],
+      "description": "Complete workflow scenarios for testing"
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          ""
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3400",
+      "type": "string"
+    },
+    {
+      "key": "jobId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
